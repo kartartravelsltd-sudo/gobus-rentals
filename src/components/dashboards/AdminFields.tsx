@@ -38,11 +38,11 @@ export function CheckField({ label, checked, onChange }: Readonly<{ label: React
   );
 }
 
-export function ImageField({ current, onFile }: Readonly<{ current?: string; onFile: (f: File | null) => void }>) {
+export function ImageField({ current, onFile, label = "Photo" }: Readonly<{ current?: string; onFile: (f: File | null) => void; label?: string }>) {
   const id = useId();
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id}>Photo</Label>
+      <Label htmlFor={id}>{label}</Label>
       <div className="flex items-center gap-3">
         {current ? <img src={current} alt="Current" className="h-16 w-24 rounded-md border border-border bg-white object-contain" /> : null}
         <Input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
@@ -53,14 +53,24 @@ export function ImageField({ current, onFile }: Readonly<{ current?: string; onF
 }
 
 /** Builds the request body; lists and objects are sent as JSON text inside the form. */
-export function toFormData(values: Record<string, unknown>, file: File | null) {
+export function toFormData(values: Record<string, unknown>, file: File | null, fileField = "image") {
   const fd = new FormData();
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) continue;
-    fd.append(k, typeof v === "object" && v !== null ? JSON.stringify(v) : String(v));
+    fd.append(k, v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
   }
-  if (file) fd.append("image", file);
+  if (file) fd.append(fileField, file);
   return fd;
 }
+
+/** Saved date to the value a date and time box needs, in the clock of the person looking at it. */
+export function toLocalInput(value?: string | null) {
+  const d = value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+/** The chosen date and time with its time zone, so the server does not read it as another hour. */
+export const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : "");
 
 export const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);

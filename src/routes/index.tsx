@@ -48,7 +48,7 @@ const wrap = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
 
 function Home() {
   const initial = Route.useLoaderData();
-  const { data: catalog, isLoading: catalogLoading } = useQuery({ ...catalogQuery, initialData: initial.catalog });
+  const { data: catalog, isLoading: catalogLoading } = useQuery({ ...catalogQuery, initialData: initial.catalog, initialDataUpdatedAt: 0 });
   const { data: allCities, isLoading: citiesLoading } = useQuery({ ...citiesQuery, enabled: !initial.cities });
   const cities = initial.cities ?? allCities?.filter((c) => c.featured) ?? [];
   const by = (group: string) => (catalog?.categories ?? []).filter((c) => c.group === group);

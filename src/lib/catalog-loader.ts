@@ -7,7 +7,7 @@ export async function loadCatalogPage(path: string): Promise<CatalogPage | null>
   try {
     const page = await fetchCatalogPage(path);
     if (page.type === "redirect") throw redirect({ to: page.to as never, statusCode: 301, replace: true });
-    return page;
+    return { ...page, loadedAt: Date.now() };
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { CheckField, ImageField, SelectField, TextField, lines, toFormData } from "@/components/dashboards/AdminFields";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { panelPage } from "@/lib/panel-page";
 import { slugify } from "@/lib/slugify";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -60,23 +60,38 @@ function AdminCities() {
   };
   const set = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
 
+  /** Google Maps copies both numbers together: "30.6990, 76.6930". */
+  const setPoint = (key: "lat" | "lng", v: string) => {
+    const both = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(v);
+    set(both ? { lat: both[1], lng: both[2] } : { [key]: v });
+  };
+
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const f = form!;
-      const body = toFormData(
-        {
+      const values = {
           name: f.name, slug: f.slug || slugify(f.name), stateName: f.stateName, region: f.region, featured: f.featured, status: f.status,
-          lat: f.lat || undefined, lng: f.lng || undefined, description: f.description, bestTime: f.bestTime, busStand: f.busStand,
+          lat: f.lat.trim(), lng: f.lng.trim(), description: f.description, bestTime: f.bestTime, busStand: f.busStand,
           airport: { name: f.airName, code: f.airCode, distanceKm: f.airKm }, railwayStation: { name: f.railName, code: f.railCode, distanceKm: f.railKm },
           localAreas: lines(f.areas), nearbyCitySlugs: lines(f.nearby).map(slugify),
-          touristPlaces: lines(f.places).map((l) => { const [name, blurb = "", km = ""] = l.split("|").map((x) => x.trim()); return { name, blurb, distanceKm: km }; }),
+          touristPlaces: lines(f.places).map((l) => { const [name, blurb = "", km = ""] = l.split("|").map((x) => x.trim()); return { name, blurb, distanceKm: km }; }).filter((p) => p.name),
           metaTitle: f.metaTitle, metaDescription: f.metaDescription,
-        },
-        file,
-      );
-      return api(`/api/admin/catalog/cities${edit ? `/${edit._id}` : ""}`, { method: edit ? "PATCH" : "POST", body });
+      };
+      const send = (id: string | undefined, body: Record<string, unknown>) =>
+        api(`/api/admin/catalog/cities${id ? `/${id}` : ""}`, { method: id ? "PATCH" : "POST", body: toFormData(body, file) });
+      try {
+        await send(edit?._id, values);
+      } catch (e) {
+        const found = e instanceof ApiError && !edit ? (e.body as { details?: { existingCityId?: string } } | undefined)?.details?.existingCityId : undefined;
+        if (!found) throw e;
+        if (!window.confirm(`${(e as Error).message}. Update it with the details you just filled in?`)) throw new Error(`${(e as Error).message}. Nothing was changed.`);
+        // Boxes left empty keep what the city already has.
+        const isFilled = (v: unknown): boolean => (Array.isArray(v) ? v.length > 0 : typeof v === "object" && v ? Object.values(v).some(isFilled) : v !== "");
+        await send(found, Object.fromEntries(Object.entries(values).filter(([, v]) => isFilled(v))));
+      }
+      return f.status;
     },
-    onSuccess: () => { toast.success("Saved. The city page is live now."); setForm(null); refresh(); },
+    onSuccess: (status) => { toast.success(status === "published" || status === "noindex" ? "Saved. The city is live and can be booked now." : "Saved. The city is hidden from the website."); setForm(null); refresh(); },
     onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({
@@ -167,8 +182,8 @@ function AdminCities() {
                 <TextField label="State" required value={form.stateName} onChange={(stateName) => set({ stateName })} />
                 <TextField label="Web address" value={form.slug} onChange={(slug) => set({ slug })} hint={edit ? "Changing this breaks old Google links." : `luxurybusrental.in/${form.slug || "…"}`} />
                 <SelectField label="Status" value={form.status} onChange={(status) => set({ status })} options={[["published", "Live"], ["noindex", "Live, but not on Google"], ["draft", "Hidden"]]} />
-                <TextField label="Latitude" type="number" value={form.lat} onChange={(lat) => set({ lat })} hint="Needed for fares. In Google Maps, right click the city to copy it." />
-                <TextField label="Longitude" type="number" value={form.lng} onChange={(lng) => set({ lng })} />
+                <TextField label="Latitude" value={form.lat} onChange={(v) => setPoint("lat", v)} hint="Needed for distances. In Google Maps, right click the city, copy both numbers and paste them here." />
+                <TextField label="Longitude" value={form.lng} onChange={(v) => setPoint("lng", v)} />
               </div>
               <CheckField label="Popular city (shown first)" checked={form.featured} onChange={(featured) => set({ featured })} />
               <ImageField current={edit?.image?.url} onFile={setFile} />
@@ -184,7 +199,7 @@ function AdminCities() {
                 <TextField label="Main bus stand" value={form.busStand} onChange={(busStand) => set({ busStand })} />
                 <TextField label="Best time to visit" value={form.bestTime} onChange={(bestTime) => set({ bestTime })} />
               </div>
-              <TextField label="Places to visit, one per line" area={5} value={form.places} onChange={(places) => set({ places })} hint="Name | what it is | km away" placeholder="Hawa Mahal | palace | 1" />
+              <TextField label="Places to visit, one per line" area={5} value={form.places} onChange={(places) => set({ places })} hint="Name | what it is | km away. Both 4 and 4 km work." placeholder="Hawa Mahal | palace | 1" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField label="Pickup areas, one per line" area={4} value={form.areas} onChange={(areas) => set({ areas })} />
                 <TextField label="Nearby cities to show, one per line" area={4} value={form.nearby} onChange={(nearby) => set({ nearby })} hint="Leave empty to pick the closest ones." />

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { Edit, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
-import { getToken } from "@/lib/auth-storage";
+import { ImageField, fromLocalInput, toFormData, toLocalInput } from "@/components/dashboards/AdminFields";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/offers")({
@@ -30,28 +30,46 @@ type Offer = {
   priority: number;
   href: string;
   description: string;
-  startsAt?: string;
-  expiresAt?: string;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  banner?: { url?: string };
+};
+
+const emptyForm = {
+  title: "",
+  type: "banner",
+  code: "",
+  discountType: "percent",
+  discountValue: "10",
+  status: "active",
+  target: "all",
+  priority: "100",
+  href: "/book",
+  description: "",
+  startsAt: "",
+  expiresAt: "",
 };
 
 function AdminOffers() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    title: "",
-    type: "banner",
-    code: "",
-    discountType: "percent",
-    discountValue: "10",
-    status: "active",
-    target: "all",
-    priority: "100",
-    href: "/book",
-    description: "",
-    startsAt: "",
-    expiresAt: "",
-  });
+  const [edit, setEdit] = useState<Offer | null>(null);
+  const [form, setForm] = useState(emptyForm);
   const [banner, setBanner] = useState<File | null>(null);
+
+  const openForm = (o: Offer | null) => {
+    setEdit(o);
+    setBanner(null);
+    setForm(
+      o
+        ? {
+            title: o.title, type: o.type, code: o.code || "", discountType: o.discountType || "percent", discountValue: String(o.discountValue ?? 0), status: o.status, target: o.target,
+            priority: String(o.priority ?? 100), href: o.href || "/book", description: o.description || "", startsAt: toLocalInput(o.startsAt), expiresAt: toLocalInput(o.expiresAt),
+          }
+        : emptyForm,
+    );
+    setOpen(true);
+  };
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-offers"],
@@ -60,21 +78,17 @@ function AdminOffers() {
 
   const save = useMutation({
     mutationFn: async () => {
-      const fd = new FormData();
-      Object.entries(form).forEach(([k, v]) => fd.append(k, v));
-      if (banner) fd.append("banner", banner);
-      const base = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-      const res = await fetch(`${base}/api/admin/offers`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getToken() || ""}` },
-        body: fd,
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Failed");
-      return json;
+      if (form.type === "coupon" && !form.code.trim()) throw new Error("Write the coupon code");
+      if (form.startsAt && form.expiresAt && form.expiresAt <= form.startsAt) throw new Error("Expires must be after Starts");
+      const body = toFormData(
+        { ...form, discountValue: Number(form.discountValue) || 0, priority: Number(form.priority) || 100, startsAt: fromLocalInput(form.startsAt), expiresAt: fromLocalInput(form.expiresAt) },
+        banner,
+        "banner",
+      );
+      return api(`/api/admin/offers${edit ? `/${edit.id}` : ""}`, { method: edit ? "PATCH" : "POST", body });
     },
     onSuccess: () => {
-      toast.success("Offer created");
+      toast.success("Offer saved");
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-offers"] });
     },
@@ -100,7 +114,7 @@ function AdminOffers() {
           <h1 className="font-display text-2xl font-bold text-foreground">Offers CMS</h1>
           <p className="text-sm text-muted-foreground">Homepage banners and coupon codes</p>
         </div>
-        <Button type="button" className="gap-1" onClick={() => setOpen(true)}>
+        <Button type="button" className="gap-1" onClick={() => openForm(null)}>
           <Plus className="h-4 w-4" /> New offer
         </Button>
       </div>
@@ -136,7 +150,10 @@ function AdminOffers() {
                 <td className="px-4 py-3 capitalize">{o.status}</td>
                 <td className="px-4 py-3">{o.priority}</td>
                 <td className="px-4 py-3">
-                  <Button size="sm" variant="ghost" type="button" onClick={() => del.mutate(o.id)}>
+                  <Button size="sm" variant="ghost" type="button" aria-label={`Edit ${o.title}`} onClick={() => openForm(o)}>
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" type="button" aria-label={`Delete ${o.title}`} onClick={() => del.mutate(o.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </td>
@@ -149,7 +166,7 @@ function AdminOffers() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Create offer</DialogTitle>
+            <DialogTitle>{edit ? "Edit offer" : "Create offer"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
@@ -170,6 +187,7 @@ function AdminOffers() {
                   <option value="active">Active</option>
                   <option value="draft">Draft</option>
                   <option value="hidden">Hidden</option>
+                  <option value="expired">Expired</option>
                 </select>
               </div>
             </div>
@@ -188,7 +206,7 @@ function AdminOffers() {
                 </div>
                 <div className="space-y-1">
                   <Label>Value</Label>
-                  <Input value={form.discountValue} onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))} />
+                  <Input type="number" min={0} step="any" value={form.discountValue} onChange={(e) => setForm((f) => ({ ...f, discountValue: e.target.value }))} />
                 </div>
               </div>
             )}
@@ -206,14 +224,29 @@ function AdminOffers() {
                 <Input type="datetime-local" value={form.expiresAt} onChange={(e) => setForm((f) => ({ ...f, expiresAt: e.target.value }))} />
               </div>
             </div>
-            <div className="space-y-1">
-              <Label>Banner image</Label>
-              <Input type="file" accept="image/*" onChange={(e) => setBanner(e.target.files?.[0] || null)} />
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label>For</Label>
+                <select className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm" value={form.target} onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))}>
+                  <option value="all">Everyone</option>
+                  <option value="customer">Customers</option>
+                  <option value="b2b">Companies</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label>Order</Label>
+                <Input type="number" value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <Label>Link</Label>
+                <Input value={form.href} onChange={(e) => setForm((f) => ({ ...f, href: e.target.value }))} />
+              </div>
             </div>
+            <ImageField label="Banner image" current={edit?.banner?.url} onFile={setBanner} />
           </div>
           <DialogFooter>
-            <Button type="button" disabled={save.isPending || !form.title} loading={save.isPending} onClick={() => save.mutate()}>
-              Create
+            <Button type="button" disabled={save.isPending || form.title.trim().length < 2} loading={save.isPending} onClick={() => save.mutate()}>
+              Save
             </Button>
           </DialogFooter>
         </DialogContent>

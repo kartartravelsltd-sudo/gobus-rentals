@@ -31,7 +31,7 @@ export const Route = createFileRoute("/locations")({
 function LocationsPage() {
   const initial = Route.useLoaderData();
   const { cat } = Route.useSearch();
-  const { data: cities = initial, isPending, isError } = useQuery({ ...citiesQuery, initialData: initial.length ? initial : undefined });
+  const { data: cities = initial, isPending, isError } = useQuery({ ...citiesQuery, initialData: initial.length ? initial : undefined, initialDataUpdatedAt: 0 });
   const { data: catalog } = useQuery({ ...catalogQuery, enabled: !!cat });
   const category = catalog?.categories.find((c) => c.slug === cat);
   const [q, setQ] = useState("");

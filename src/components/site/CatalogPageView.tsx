@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, MapPin, Phone, Plane, TrainFront } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { TripSearch } from "@/components/site/TripSearch";
 import { CategoryCard, CityCard, FaqList, LinkChips, Photo, SectionTitle, VehicleCard } from "@/components/site/cards";
 import { COMPANY } from "@/lib/company";
-import { GROUP_LABELS, telLink, type CatalogPage, type CategoryGroup, type CityFull } from "@/lib/catalog";
+import { GROUP_LABELS, livePageQuery, telLink, type CatalogPage, type CategoryGroup, type CityFull } from "@/lib/catalog";
 
 function Section({ children, tint }: Readonly<{ children: ReactNode; tint?: boolean }>) {
   return (
@@ -81,7 +82,8 @@ function PlacesList({ city }: Readonly<{ city: CityFull }>) {
 
 const GROUPS: CategoryGroup[] = ["bus", "car", "car-service", "service"];
 
-export function CatalogPageView({ page: p }: Readonly<{ page: CatalogPage }>) {
+export function CatalogPageView({ page }: Readonly<{ page: CatalogPage }>) {
+  const { data: p } = useQuery(livePageQuery(page));
   const { city, category, vehicle } = p;
   const nearby = p.nearby ?? [];
   const cityPath = city ? `/${city.slug}` : "";
@@ -105,7 +107,7 @@ export function CatalogPageView({ page: p }: Readonly<{ page: CatalogPage }>) {
             <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr]">
               <div>
                 <h1 className="text-balance font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{p.h1}</h1>
-                <p className="mt-3 max-w-[62ch] leading-relaxed text-muted-foreground">{p.intro}</p>
+                <p className="mt-3 max-w-[62ch] whitespace-pre-line leading-relaxed text-muted-foreground">{p.intro}</p>
                 {vehicle ? (
                   <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
                     {vehicle.seats ? (

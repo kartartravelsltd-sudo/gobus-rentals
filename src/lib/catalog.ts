@@ -68,6 +68,8 @@ export type CityFull = CityLite & {
 export type Industry = { slug: string; title: string; shortDescription?: string };
 
 export type CatalogPage = {
+  /** When this copy was read, so a page built at deploy time knows it is old. */
+  loadedAt?: number;
   type: "category" | "category-vehicle" | "category-city" | "category-city-vehicle" | "city" | "city-industry";
   path: string;
   seo: { title: string; description: string; keywords: string[] };
@@ -138,6 +140,20 @@ export type Place = { label: string; type: "city" | "airport" | "station" | "are
 
 export const fetchCatalogPage = (path: string) =>
   api<CatalogPage | CatalogRedirect>(`/api/public/catalog/page?path=${encodeURIComponent(path)}`);
+
+/** Pages are built as ready HTML at deploy time. This brings in what the admin changed since then. */
+export const livePageQuery = (page: CatalogPage) =>
+  queryOptions({
+    queryKey: ["catalog-page", page.path],
+    queryFn: async (): Promise<CatalogPage> => {
+      const fresh = await fetchCatalogPage(page.path);
+      return fresh.type === "redirect" ? page : { ...fresh, loadedAt: Date.now() };
+    },
+    initialData: page,
+    initialDataUpdatedAt: page.loadedAt ?? 0,
+    staleTime: 60_000,
+    retry: false,
+  });
 
 export const fetchPlaces = (q: string) => api<{ places: Place[] }>(`/api/public/places?q=${encodeURIComponent(q)}`);
 

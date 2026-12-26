@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
 import { slugify } from "@/lib/slugify";
+import { ImageField, fromLocalInput, toFormData, toLocalInput } from "@/components/dashboards/AdminFields";
 import type { BlogPost } from "@/lib/api/content";
 import { PageLoader } from "@/components/ui/page-loader";
 
@@ -26,6 +27,7 @@ function AdminBlogs() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<BlogPost | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({
     title: "",
     slug: "",
@@ -57,6 +59,7 @@ function AdminBlogs() {
 
   const reset = () => {
     setEdit(null);
+    setFile(null);
     setForm({
       title: "",
       slug: "",
@@ -76,6 +79,7 @@ function AdminBlogs() {
 
   const openEdit = (row: BlogPost) => {
     setEdit(row);
+    setFile(null);
     setForm({
       title: row.title,
       slug: row.slug,
@@ -83,7 +87,7 @@ function AdminBlogs() {
       content: row.content || "",
       status: row.status || "draft",
       featured: !!row.featured,
-      scheduledAt: "",
+      scheduledAt: toLocalInput(row.scheduledAt),
       categoryIds: (row.categoryIds || []).map((c) => String(c._id || c)),
       tagIds: (row.tagIds || []).map((t) => String(t._id || t)),
       keywords: (row.keywords || []).join(", "),
@@ -95,25 +99,27 @@ function AdminBlogs() {
   };
 
   const saveMut = useMutation({
-    mutationFn: () => {
-      const body = {
+    mutationFn: async () => {
+      if (form.status === "scheduled" && !form.scheduledAt) throw new Error("Choose the date and time in Schedule at");
+      const values = {
         title: form.title,
         slug: form.slug || slugify(form.title),
         excerpt: form.excerpt,
         content: form.content,
         status: form.status,
         featured: form.featured,
-        scheduledAt: form.status === "scheduled" && form.scheduledAt ? form.scheduledAt : null,
+        scheduledAt: form.status === "scheduled" && form.scheduledAt ? fromLocalInput(form.scheduledAt) : null,
         categoryIds: form.categoryIds,
         tagIds: form.tagIds,
         keywords: form.keywords.split(",").map((s) => s.trim()).filter(Boolean),
         metaTitle: form.metaTitle,
         metaDescription: form.metaDescription,
-        author: { name: form.authorName },
+        author: { ...edit?.author, name: form.authorName },
       };
+      const body = file ? toFormData(values, file, "featuredImage") : JSON.stringify(values);
       const id = edit?._id || edit?.id;
-      if (id) return api(`/api/admin/blogs/${id}`, { method: "PATCH", body: JSON.stringify(body) });
-      return api("/api/admin/blogs", { method: "POST", body: JSON.stringify(body) });
+      if (id) return api(`/api/admin/blogs/${id}`, { method: "PATCH", body });
+      return api("/api/admin/blogs", { method: "POST", body });
     },
     onSuccess: () => {
       toast.success("Saved");
@@ -202,6 +208,7 @@ function AdminBlogs() {
               <Label>Slug</Label>
               <Input value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))} />
             </div>
+            <ImageField current={edit?.featuredImage?.url} onFile={setFile} />
             <div>
               <Label>Excerpt</Label>
               <Textarea value={form.excerpt} onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))} rows={2} />
@@ -304,7 +311,7 @@ function AdminBlogs() {
             </label>
           </div>
           <DialogFooter>
-            <Button onClick={() => saveMut.mutate()} disabled={!form.title}>
+            <Button onClick={() => saveMut.mutate()} disabled={!form.title.trim() || saveMut.isPending} loading={saveMut.isPending}>
               Save
             </Button>
           </DialogFooter>

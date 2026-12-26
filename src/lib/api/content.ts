@@ -54,6 +54,7 @@ export type BlogPost = {
   keywords?: string[];
   readTimeMinutes?: number;
   status?: string;
+  scheduledAt?: string | null;
   publishedAt?: string;
   featured?: boolean;
   related?: BlogPost[];

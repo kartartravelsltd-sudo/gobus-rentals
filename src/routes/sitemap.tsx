@@ -28,7 +28,7 @@ export const Route = createFileRoute("/sitemap")({
 
 function HtmlSitemapPage() {
   const initial = Route.useLoaderData();
-  const { data: catalog } = useQuery({ ...catalogQuery, initialData: initial.catalog });
+  const { data: catalog } = useQuery({ ...catalogQuery, initialData: initial.catalog, initialDataUpdatedAt: 0 });
   const serviceCities = listServiceCitySlugs().slice(0, 12);
 
   return (

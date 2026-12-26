@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
 import { slugify } from "@/lib/slugify";
+import { ImageField, toFormData } from "@/components/dashboards/AdminFields";
 import type { ServicePage } from "@/lib/api/content";
 import { PageLoader } from "@/components/ui/page-loader";
 
@@ -47,6 +48,7 @@ function AdminServices() {
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<ServicePage | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [file, setFile] = useState<File | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-services"],
@@ -60,11 +62,13 @@ function AdminServices() {
 
   const reset = () => {
     setEdit(null);
+    setFile(null);
     setForm({ ...emptyForm, category: tab });
   };
 
   const openEdit = (row: ServicePage) => {
     setEdit(row);
+    setFile(null);
     setForm({
       title: row.title,
       slug: row.slug,
@@ -103,8 +107,8 @@ function AdminServices() {
         return { question: question?.trim(), answer: rest.join("|").trim() };
       })
       .filter((f) => f.question && f.answer),
-    vehicleTypeSlugs: form.vehicleTypeSlugs.split(",").map((s) => s.trim()).filter(Boolean),
-    citySlugs: form.citySlugs.split(",").map((s) => s.trim()).filter(Boolean),
+    vehicleTypeSlugs: form.vehicleTypeSlugs.split(",").map(slugify).filter(Boolean),
+    citySlugs: form.citySlugs.split(",").map(slugify).filter(Boolean),
     keywords: form.keywords.split(",").map((s) => s.trim()).filter(Boolean),
     metaTitle: form.metaTitle,
     metaDescription: form.metaDescription,
@@ -115,11 +119,14 @@ function AdminServices() {
   });
 
   const saveMut = useMutation({
-    mutationFn: () => {
-      const body = buildBody();
+    mutationFn: async () => {
+      const broken = form.faqs.split("\n").findIndex((l) => l.trim() && !/^[^|]*\S[^|]*\|.*\S/.test(l));
+      if (broken >= 0) throw new Error(`FAQs, line ${broken + 1}: write it as question|answer`);
+      const values = buildBody();
+      const body = file ? toFormData(values, file, "banner") : JSON.stringify(values);
       const id = edit?._id || edit?.id;
-      if (id) return api(`/api/admin/services/${id}`, { method: "PATCH", body: JSON.stringify(body) });
-      return api("/api/admin/services", { method: "POST", body: JSON.stringify(body) });
+      if (id) return api(`/api/admin/services/${id}`, { method: "PATCH", body });
+      return api("/api/admin/services", { method: "POST", body });
     },
     onSuccess: () => {
       toast.success("Saved");
@@ -231,6 +238,7 @@ function AdminServices() {
                 </Select>
               </div>
             </div>
+            <ImageField label="Banner photo" current={edit?.banner?.url} onFile={setFile} />
             <div>
               <Label>Short description</Label>
               <Textarea
@@ -292,6 +300,16 @@ function AdminServices() {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
+                <Label>Button text</Label>
+                <Input value={form.ctaLabel} onChange={(e) => setForm((f) => ({ ...f, ctaLabel: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Button link</Label>
+                <Input value={form.ctaHref} onChange={(e) => setForm((f) => ({ ...f, ctaHref: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
                 <Label>Status</Label>
                 <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v }))}>
                   <SelectTrigger>
@@ -319,7 +337,7 @@ function AdminServices() {
             </label>
           </div>
           <DialogFooter>
-            <Button onClick={() => saveMut.mutate()} disabled={!form.title}>
+            <Button onClick={() => saveMut.mutate()} disabled={!form.title.trim() || saveMut.isPending} loading={saveMut.isPending}>
               Save
             </Button>
           </DialogFooter>

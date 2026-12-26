@@ -15,6 +15,12 @@ export const Route = createFileRoute("/admin/seo")({
   component: AdminSeoPage,
 });
 
+/** "old-page" and a full web address of this site both become "/old-page". */
+const asPath = (v: string) => {
+  const path = v.trim().replace(/^https?:\/\/(www\.)?luxurybusrental\.in/i, "");
+  return /^https?:\/\//i.test(path) || path.startsWith("/") ? path : `/${path}`;
+};
+
 function AdminSeoPage() {
   const qc = useQueryClient();
   const siteQ = useQuery({
@@ -49,7 +55,7 @@ function AdminSeoPage() {
     mutationFn: () =>
       api("/api/admin/seo/redirects", {
         method: "POST",
-        body: JSON.stringify({ fromPath, toPath, statusCode: 301, enabled: true }),
+        body: JSON.stringify({ fromPath: asPath(fromPath), toPath: asPath(toPath), statusCode: 301, enabled: true }),
       }),
     onSuccess: () => {
       toast.success("Redirect saved");
@@ -79,7 +85,7 @@ function AdminSeoPage() {
         Edit sitewide meta defaults, robots.txt, analytics/pixels, redirects, and regenerate programmatic SEO pages.
       </p>
 
-      <Tabs defaultValue="site">
+      <Tabs key={siteQ.data ? "loaded" : "loading"} defaultValue="site">
         <TabsList className="mb-6 flex flex-wrap h-auto">
           <TabsTrigger value="site">Site SEO</TabsTrigger>
           <TabsTrigger value="tracking">Tracking</TabsTrigger>

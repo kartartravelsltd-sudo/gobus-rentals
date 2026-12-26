@@ -153,7 +153,7 @@ function AdminFaqs() {
               <Label>Answer</Label>
               <Textarea value={form.answer} onChange={(e) => setForm((f) => ({ ...f, answer: e.target.value }))} rows={4} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <div>
                 <Label>Group</Label>
                 <Select value={form.group} onValueChange={(v) => setForm((f) => ({ ...f, group: v }))}>
@@ -177,6 +177,10 @@ function AdminFaqs() {
                     <SelectItem value="hidden">hidden</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label>Order</Label>
+                <Input type="number" value={form.sortOrder} onChange={(e) => setForm((f) => ({ ...f, sortOrder: e.target.value }))} />
               </div>
             </div>
           </div>
