@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Bus, CarFront } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlaceInput } from "@/components/site/PlaceInput";
 import { isoDay, type TripType } from "@/lib/catalog";
@@ -14,15 +14,12 @@ type Props = {
   /** Keeps the customer’s category or vehicle when they start from a listing page. */
   category?: string;
   vehicle?: string;
-  /** Hides the Bus / Car choice when the page already decided it. */
-  fixedKind?: boolean;
   className?: string;
 };
 
-export function TripSearch({ defaultFrom = "", category, vehicle, fixedKind, className }: Readonly<Props>) {
+export function TripSearch({ defaultFrom = "", category, vehicle, className }: Readonly<Props>) {
   const navigate = useNavigate();
   const id = useId();
-  const [kind, setKind] = useState<"bus" | "car">("bus");
   const [from, setFrom] = useState(defaultFrom);
   const [to, setTo] = useState("");
   const [trip, setTrip] = useState<TripType>("oneway");
@@ -44,38 +41,14 @@ export function TripSearch({ defaultFrom = "", category, vehicle, fixedKind, cla
             trip,
             ...(trip === "round" && ret ? { ret } : {}),
             pax: Number(pax) || undefined,
-            cat: category ?? (fixedKind ? undefined : kind),
+            cat: category,
             vehicle,
           },
         });
       }}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {fixedKind ? (
-          <p className="font-display text-lg font-semibold">Request a quote</p>
-        ) : (
-          <div className="flex rounded-lg bg-secondary p-1" role="group" aria-label="Vehicle type">
-            {(
-              [
-                ["bus", Bus, "Bus & van"],
-                ["car", CarFront, "Car & taxi"],
-              ] as const
-            ).map(([value, Icon, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={kind === value}
-                onClick={() => setKind(value)}
-                className={cn(
-                  "flex h-10 items-center gap-2 rounded-md px-3 text-sm font-semibold text-muted-foreground sm:px-4",
-                  kind === value && "bg-card text-primary shadow-sm",
-                )}
-              >
-                <Icon className="h-4 w-4" aria-hidden /> {label}
-              </button>
-            ))}
-          </div>
-        )}
+        <p className="font-display text-lg font-semibold">Request a quote</p>
         <div className="flex gap-4 text-sm" role="radiogroup" aria-label="Trip type">
           {(
             [

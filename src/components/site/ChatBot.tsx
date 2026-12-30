@@ -3,8 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, MessageCircle, Phone, RotateCcw, Send, X } from "lucide-react";
 import { api } from "@/lib/api";
-import { catalogQuery, fetchPlaces, isoDay, telLink, whatsappLink, type CategoryGroup } from "@/lib/catalog";
-import { COMPANY } from "@/lib/company";
+import { WhatsAppLink } from "@/components/site/WhatsAppLink";
+import { catalogQuery, fetchPlaces, isoDay, telLink, type CategoryGroup } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -383,10 +383,9 @@ export default function ChatBot({ onClose }: Readonly<{ onClose: () => void }>) 
           </button>
         </form>
       ) : null}
-      <a href={whatsappLink("Hi, I want to book a vehicle.")} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-2 bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800">
+      <WhatsAppLink text="Hi, I want to book a vehicle." className="flex min-h-11 items-center justify-center gap-2 bg-emerald-700 text-sm font-semibold text-white hover:bg-emerald-800">
         <MessageCircle className="h-4 w-4" aria-hidden /> {t.wa}
-        <span className="sr-only">{COMPANY.contactPhoneDisplay}</span>
-      </a>
+      </WhatsAppLink>
     </div>
   );
 }

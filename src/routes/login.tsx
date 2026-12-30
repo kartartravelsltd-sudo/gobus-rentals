@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Lock, ArrowRight, User, Bus, ShieldCheck, Eye, EyeOff, Briefcase } from "lucide-react";
+import { Mail, Lock, ArrowRight, User, Bus, ShieldCheck, Eye, EyeOff, Briefcase, Headset } from "lucide-react";
 import { api } from "@/lib/api";
 import { setAuth, type StoredUser } from "@/lib/auth-storage";
 import { buildPageMeta } from "@/lib/seo/buildMeta";
@@ -21,7 +21,8 @@ export const Route = createFileRoute("/login")({
       search.role === "vendor" ||
       search.role === "admin" ||
       search.role === "customer" ||
-      search.role === "b2b"
+      search.role === "b2b" ||
+      search.role === "staff"
         ? search.role
         : undefined,
   }),
@@ -36,11 +37,12 @@ export const Route = createFileRoute("/login")({
 });
 
 type LoginRes = { token: string; user: StoredUser };
-type AccountRole = "customer" | "vendor" | "admin" | "b2b";
+type AccountRole = "customer" | "vendor" | "admin" | "b2b" | "staff";
 const roleLabels: Record<AccountRole, { title: string; description: string }> = {
   customer: { title: "Customer", description: "Book buses, quotes & trips" },
   vendor: { title: "Vendor", description: "Operators & fleet dashboard" },
   b2b: { title: "B2B", description: "Corporate travel portal" },
+  staff: { title: "Staff", description: "Leads and follow-ups" },
   admin: { title: "Admin", description: "Platform staff only" },
 };
 
@@ -58,7 +60,8 @@ function LoginPage() {
       roleFromUrl === "vendor" ||
       roleFromUrl === "admin" ||
       roleFromUrl === "customer" ||
-      roleFromUrl === "b2b"
+      roleFromUrl === "b2b" ||
+      roleFromUrl === "staff"
     ) {
       setAccountRole(roleFromUrl);
     } else {
@@ -112,6 +115,16 @@ function LoginPage() {
         navigate({ to: "/b2b/dashboard" });
         return;
       }
+      if (accountRole === "staff") {
+        if (role !== "staff") {
+          toast.error("This is not a staff account.");
+          return;
+        }
+        setAuth(data.token, data.user);
+        toast.success("Welcome back!");
+        navigate({ to: "/staff/dashboard" });
+        return;
+      }
       if (accountRole === "admin") {
         if (role !== "admin") {
           toast.error("Administrator access only. This email is not an admin.");
@@ -144,6 +157,10 @@ function LoginPage() {
         toast.error("This Google account is not a B2B corporate account.");
         return;
       }
+      if (accountRole === "staff" && role !== "staff") {
+        toast.error("This Google account is not a staff account.");
+        return;
+      }
       if (accountRole === "admin" && role !== "admin") {
         toast.error("Administrator access only. This Google account is not an admin.");
         return;
@@ -154,8 +171,8 @@ function LoginPage() {
         navigate({ to: "/vendor/dashboard" });
         return;
       }
-      if (role === "admin") {
-        navigate({ to: "/admin/dashboard" });
+      if (role === "admin" || role === "staff") {
+        navigate({ to: role === "staff" ? "/staff/dashboard" : "/admin/dashboard" });
         return;
       }
       navigate({ to: role === "b2b" ? "/b2b/dashboard" : "/customer/dashboard" });
@@ -192,7 +209,9 @@ function LoginPage() {
         ? "Sign in to your operator dashboard"
         : accountRole === "b2b"
           ? "Sign in to your corporate travel portal"
-          : "Sign in to the admin console";
+          : accountRole === "staff"
+            ? "Sign in to see the leads assigned to you"
+            : "Sign in to the admin console";
 
   return (
     <div className="min-h-screen bg-background">
@@ -223,7 +242,7 @@ function LoginPage() {
                     setRoleInUrl(r);
                   }}
                 >
-                  <TabsList className="mb-6 grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-4">
+                  <TabsList className="mb-6 grid h-auto w-full grid-cols-3 gap-1 p-1 sm:grid-cols-5">
                     <TabsTrigger value="customer" className="flex flex-col gap-1 py-3 text-xs sm:text-sm">
                       <User className="mx-auto h-4 w-4 shrink-0" />
                       Customer
@@ -235,6 +254,10 @@ function LoginPage() {
                     <TabsTrigger value="b2b" className="flex flex-col gap-1 py-3 text-xs sm:text-sm">
                       <Briefcase className="mx-auto h-4 w-4 shrink-0" />
                       B2B
+                    </TabsTrigger>
+                    <TabsTrigger value="staff" className="flex flex-col gap-1 py-3 text-xs sm:text-sm">
+                      <Headset className="mx-auto h-4 w-4 shrink-0" />
+                      Staff
                     </TabsTrigger>
                     <TabsTrigger value="admin" className="flex flex-col gap-1 py-3 text-xs sm:text-sm">
                       <ShieldCheck className="mx-auto h-4 w-4 shrink-0" />
@@ -352,7 +375,7 @@ function LoginPage() {
                   </p>
                 ) : (
                   <p className="mt-6 text-center text-xs text-muted-foreground">
-                    Admin accounts are created by platform staff only.
+                    {accountRole === "staff" ? "Your account is created by the office." : "Admin accounts are created by platform staff only."}
                   </p>
                 )}
             </div>

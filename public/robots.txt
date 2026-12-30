@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /staff/
 Disallow: /vendor/
 Disallow: /customer/
 Disallow: /b2b/

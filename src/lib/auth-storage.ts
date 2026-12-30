@@ -7,7 +7,7 @@ export type StoredUser = {
   id: string;
   email: string;
   name: string;
-  role: "customer" | "vendor" | "admin" | "b2b";
+  role: "customer" | "vendor" | "admin" | "b2b" | "staff";
   vendorId?: string;
   companyId?: string;
 };

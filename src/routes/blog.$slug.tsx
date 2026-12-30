@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { BlogBody } from "@/components/site/BlogBody";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
@@ -6,7 +7,7 @@ import { buildPageMeta } from "@/lib/seo/buildMeta";
 import { articleSchema, breadcrumbSchema } from "@/lib/seo/schemas";
 import { fetchBlogBySlug, type BlogPost } from "@/lib/api/content";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, absoluteUrl } from "@/lib/site";
 import { Button } from "@/components/ui/button";
 import { Clock3, Share2 } from "lucide-react";
 
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/blog/$slug")({
             description,
             path,
             datePublished: post.publishedAt || new Date().toISOString(),
-            image: post.featuredImage?.url,
+            image: post.featuredImage?.url ? (post.featuredImage.url.startsWith("/") ? absoluteUrl(post.featuredImage.url) : post.featuredImage.url) : undefined,
           }),
         },
         {
@@ -93,9 +94,7 @@ function BlogArticle() {
               loading="eager"
             />
           ) : null}
-          <div className="prose prose-neutral max-w-none whitespace-pre-line mb-10">
-            {post.content}
-          </div>
+          <BlogBody content={post.content || ""} />
 
           {(post.gallery || []).length > 0 && (
             <div className="grid sm:grid-cols-2 gap-3 mb-10">

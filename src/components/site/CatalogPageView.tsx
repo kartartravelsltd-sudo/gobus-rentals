@@ -164,7 +164,7 @@ export function CatalogPageView({ page }: Readonly<{ page: CatalogPage }>) {
 
         {category?.bookingMode !== "quote" && p.type !== "city-industry" ? (
           <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
-            <TripSearch key={p.path} defaultFrom={city?.name ?? ""} category={category?.slug} vehicle={vehicle?.slug} fixedKind={!!category} />
+            <TripSearch key={p.path} defaultFrom={city?.name ?? ""} category={category?.slug} vehicle={vehicle?.slug} />
           </div>
         ) : null}
 

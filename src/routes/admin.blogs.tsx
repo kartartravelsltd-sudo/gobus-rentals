@@ -215,7 +215,10 @@ function AdminBlogs() {
             </div>
             <div>
               <Label>Content</Label>
-              <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} rows={8} />
+              <Textarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} rows={14} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave an empty line between paragraphs. Heading: ## Your heading. List: start each line with a dash and a space. Bold: **word**. Link: [text](/book). Photo: ![what it shows](https://photo-address).
+              </p>
             </div>
             <div>
               <Label>Author</Label>

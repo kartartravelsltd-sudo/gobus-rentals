@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { AboutCoverageMap } from "@/components/AboutCoverageMap";
+import { WhatsAppLink } from "@/components/site/WhatsAppLink";
 import { COMPANY } from "@/lib/company";
 import { SITE_LOGO_PATH } from "@/lib/brand";
 import { Badge } from "@/components/ui/badge";
@@ -190,7 +191,7 @@ function AboutPage() {
             <div className="rounded-xl border border-border bg-background p-5 mt-6">
               <h3 className="font-semibold text-foreground mb-2">Contact</h3>
               <p className="text-muted-foreground text-sm">
-                Phone / WhatsApp:{" "}
+                Phone:{" "}
                 <a href={`tel:+91${COMPANY.contactPhone}`} className="text-primary hover:underline">
                   {COMPANY.contactPhoneDisplay}
                 </a>
@@ -208,14 +209,10 @@ function AboutPage() {
                   </a>
                 </Button>
                 <Button asChild variant="outline" className="w-full gap-2 sm:flex-1">
-                  <a
-                    href={`https://wa.me/${COMPANY.whatsappE164}?text=${encodeURIComponent("Hi, I need bus rental support.")}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
+                  <WhatsAppLink text="Hi, I need bus rental support.">
                     <MessageCircle className="w-4 h-4" />
                     WhatsApp
-                  </a>
+                  </WhatsAppLink>
                 </Button>
                 <Button asChild className="w-full gap-2 sm:flex-1">
                   <Link to="/book">

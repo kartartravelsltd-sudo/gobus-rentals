@@ -44,7 +44,7 @@ const FILTERS = [
   ["booked", "Booked"],
 ] as const;
 
-const SOURCES: Record<string, string> = { form: "Website form", chatbot: "Chat", instant: "Online booking" };
+const SOURCES: Record<string, string> = { form: "Website form", chatbot: "Chat", instant: "Online booking", crm: "Added by team", package: "Itinerary package" };
 const QUOTE_STATUS: Record<string, string> = { pending: "Waiting for customer", accepted: "Chosen by customer", declined: "Not chosen", withdrawn: "Withdrawn" };
 
 function AdminLeads() {

@@ -15,6 +15,8 @@ import { ActivityBar } from "@/components/ActivityBar";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* Unknown addresses open the app shell with a normal status, so this keeps them out of Google. */}
+      <meta name="robots" content="noindex" />
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">
@@ -124,9 +126,10 @@ function RootShell({ children }: Readonly<{ children: React.ReactNode }>) {
 
 function RootComponent() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isPanel = /^\/(admin|vendor|customer|b2b|agent)(\/|$)/.test(pathname);
+  const isPanel = /^\/(admin|staff|vendor|customer|b2b|agent)(\/|$)/.test(pathname);
   const hideSticky =
     /^\/admin(\/|$)/.test(pathname) ||
+    /^\/staff(\/|$)/.test(pathname) ||
     /^\/vendor(\/|$)/.test(pathname) ||
     /^\/customer(\/|$)/.test(pathname) ||
     /^\/b2b(\/|$)/.test(pathname) ||

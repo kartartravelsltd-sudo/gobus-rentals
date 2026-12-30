@@ -174,8 +174,6 @@ export const fetchTripQuote = (trip: TripInput) =>
 
 export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
-export const whatsappLink = (text: string) => `https://wa.me/${COMPANY.whatsappE164}?text=${encodeURIComponent(text)}`;
-
 export const telLink = `tel:+91${COMPANY.contactPhone}`;
 
 /** Local calendar date as YYYY-MM-DD, `days` from today. */

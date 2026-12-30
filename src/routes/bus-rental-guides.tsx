@@ -100,8 +100,8 @@ function BusRentalGuidesPage() {
           <h2 className="font-display text-2xl font-semibold mt-10 mb-3">Start with our long-form articles</h2>
           <ul className="list-disc pl-5 text-primary space-y-2 mb-10">
             <li>
-              <Link to="/blog/bus-rental-price-delhi-2026-guide" className="hover:underline">
-                Bus rental price in Delhi (2026 guide)
+              <Link to="/blog/bus-rental-price-delhi" className="hover:underline">
+                Bus rental price in Delhi
               </Link>
             </li>
             <li>

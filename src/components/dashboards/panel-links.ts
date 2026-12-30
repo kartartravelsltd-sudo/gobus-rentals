@@ -33,6 +33,8 @@ import {
   UserCog,
   MapPinned,
   MapPin,
+  Contact,
+  Luggage,
 } from "lucide-react";
 
 export type PanelNavLink = { to: string; icon: LucideIcon; label: string };
@@ -40,6 +42,9 @@ export type PanelNavLink = { to: string; icon: LucideIcon; label: string };
 export const adminPanelLinks: PanelNavLink[] = [
   { to: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { to: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+  { to: "/admin/crm", icon: Contact, label: "CRM" },
+  { to: "/admin/staff", icon: UserCog, label: "Staff" },
+  { to: "/admin/packages", icon: Luggage, label: "Itinerary Packages" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/companies", icon: Briefcase, label: "B2B Companies" },
   { to: "/admin/customers", icon: Users, label: "Customers" },
@@ -65,6 +70,12 @@ export const adminPanelLinks: PanelNavLink[] = [
   { to: "/admin/seo", icon: MapPinned, label: "SEO Manager" },
   { to: "/admin/notifications", icon: Bell, label: "Notifications" },
   { to: "/admin/settings", icon: Settings, label: "Settings" },
+];
+
+export const staffPanelLinks: PanelNavLink[] = [
+  { to: "/staff/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/staff/leads", icon: ClipboardList, label: "My Leads" },
+  { to: "/staff/reports", icon: BarChart3, label: "My Report" },
 ];
 
 export const vendorPanelLinks: PanelNavLink[] = [

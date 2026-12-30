@@ -17,7 +17,7 @@
       ]
     },
     {
-      "source": "/(admin|vendor|customer|b2b)(/.*)?",
+      "source": "/(admin|staff|vendor|customer|b2b)(/.*)?",
       "headers": [
         {
           "key": "X-Robots-Tag",

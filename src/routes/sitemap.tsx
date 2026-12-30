@@ -52,6 +52,7 @@ function HtmlSitemapPage() {
                 ["/locations", "All cities"],
                 ["/bus-types-for-hire", "Bus types for hire"],
                 ["/bus-rental-guides", "Bus rental guides"],
+                ["/itinerary-packages", "Itinerary packages"],
                 ["/blog", "Blog"],
                 ["/about", "About"],
                 ["/contact", "Contact"],

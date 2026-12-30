@@ -24,7 +24,7 @@ type MenuKey = (typeof MENUS)[number]["key"];
 
 const toItem = (c: Category): MenuItem => ({ to: `/${c.slug}`, name: c.name, note: c.tagline, photo: c.imageUrl });
 
-const PANEL: Record<StoredUser["role"], string> = { customer: "/customer/dashboard", vendor: "/vendor/dashboard", admin: "/admin/dashboard", b2b: "/b2b/dashboard" };
+const PANEL: Record<StoredUser["role"], string> = { customer: "/customer/dashboard", vendor: "/vendor/dashboard", admin: "/admin/dashboard", b2b: "/b2b/dashboard", staff: "/staff/dashboard" };
 
 const linkCls = "inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-full px-3.5 text-[0.95rem] font-medium text-foreground transition-colors hover:bg-primary/10 hover:text-primary";
 
@@ -161,6 +161,7 @@ export function Navbar() {
               ) : null}
             </div>
           ))}
+          <Link to="/itinerary-packages" className={linkCls} activeProps={{ className: "text-primary" }}>Packages</Link>
           <Link to="/contact" className={cn(linkCls, "hidden xl:inline-flex")} activeProps={{ className: "text-primary" }}>Contact</Link>
         </div>
 
@@ -193,7 +194,7 @@ export function Navbar() {
               </Link>
             </details>
           ))}
-          {([["/about", "About us"], ["/contact", "Contact"], [account.to, account.label]] as const).map(([to, label]) => (
+          {([["/itinerary-packages", "Itinerary Packages"], ["/blog", "Blog"], ["/about", "About us"], ["/contact", "Contact"], [account.to, account.label]] as const).map(([to, label]) => (
             <Link key={label} to={to as never} className="flex min-h-12 items-center border-b border-border font-semibold">{label}</Link>
           ))}
           <a href={telLink} className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-lg bg-secondary font-semibold">

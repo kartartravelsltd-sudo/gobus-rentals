@@ -9,8 +9,8 @@ const isExpected = (error: unknown) => error instanceof ApiError && (error.statu
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onError: (error) => {
-      if (typeof window === "undefined" || isExpected(error)) return;
+    onError: (error, query) => {
+      if (typeof window === "undefined" || isExpected(error) || query.meta?.silent) return;
       // One id, so several failed requests show a single message.
       toast.error(messageOf(error), { id: "load-error" });
     },

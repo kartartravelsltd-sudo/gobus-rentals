@@ -22,7 +22,7 @@ type B = {
   customerEmail?: string;
   customerPhone?: string;
   vendor: string;
-  source?: "quote" | "instant";
+  source?: "quote" | "instant" | "crm";
   vendorId?: string | null;
   company?: string | null;
   vehicle?: string;
@@ -69,7 +69,7 @@ function label(s: string) {
   return displayOpts.find((o) => o.v === s)?.l ?? s;
 }
 
-const bookingsNeedOperator = (rows?: B[]) => !!rows?.some((b) => b.source === "instant");
+const bookingsNeedOperator = (rows?: B[]) => !!rows?.some((b) => b.source !== "quote");
 
 function AdminBookings() {
   const qc = useQueryClient();
@@ -196,7 +196,7 @@ function AdminBookings() {
                   <div className="text-[10px] text-muted-foreground">{b.customerPhone || b.customerEmail}</div>
                 </td>
                 <td className="px-4 py-3">
-                  {b.source === "instant" && !["completed", "cancelled"].includes(b.status) ? (
+                  {b.source !== "quote" && !["completed", "cancelled"].includes(b.status) ? (
                     <select
                       aria-label="Operator"
                       className={`h-9 w-40 rounded-md border bg-background px-2 text-xs ${b.vendor === "Not assigned" ? "border-amber-500" : "border-border"}`}

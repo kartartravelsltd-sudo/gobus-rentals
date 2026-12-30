@@ -7,7 +7,8 @@ import { Footer } from "@/components/Footer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { ListingLink } from "@/components/site/ListingLink";
 import { CityCard, SectionTitle } from "@/components/site/cards";
-import { catalogQuery, citiesQuery, whatsappLink, type CityLite } from "@/lib/catalog";
+import { WhatsAppLink } from "@/components/site/WhatsAppLink";
+import { catalogQuery, citiesQuery, type CityLite } from "@/lib/catalog";
 import { queryClient } from "@/lib/query-client";
 import { buildPageMeta } from "@/lib/seo/buildMeta";
 import { breadcrumbSchema } from "@/lib/seo/schemas";
@@ -93,9 +94,9 @@ function LocationsPage() {
                   Book from {q}
                 </Link>{" "}
                 or{" "}
-                <a href={whatsappLink(`Hi, I need a vehicle in ${q}.`)} target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-4">
+                <WhatsAppLink text={`Hi, I need a vehicle in ${q}.`} className="font-semibold text-primary underline underline-offset-4">
                   ask on WhatsApp
-                </a>
+                </WhatsAppLink>
                 .
               </p>
             </div>

@@ -41,8 +41,8 @@ export function HeroVideo() {
     <>
       <img src="/images/site/hero-bus-film.webp" alt="White luxury coach on a mountain road in Himachal" width={1600} height={900} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-bottom" />
       {src ? <video ref={ref} src={src} muted loop playsInline autoPlay={playing} preload={playing ? "auto" : "none"} aria-hidden tabIndex={-1} className="absolute inset-0 h-full w-full object-cover object-bottom" /> : null}
-      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/45 to-slate-950/10" aria-hidden />
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950/60 to-transparent" aria-hidden />
+      <div className="absolute inset-0 hidden bg-gradient-to-r from-slate-950/80 via-slate-950/45 to-slate-950/10 md:block" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-slate-950 to-transparent md:h-1/2 md:from-slate-950/60" aria-hidden />
       <button
         type="button"
         onClick={() => setPlaying((p) => !p)}

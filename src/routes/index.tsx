@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { OffersSection } from "@/components/home/OffersSection";
 import { CustomerReviewsSection, LatestBlogsSection } from "@/components/home/SolutionsSections";
 import { CardSkeletons, CategoryCard, CityCard, FaqList, LinkChips, SectionTitle } from "@/components/site/cards";
+import { PackagesSection } from "@/components/packages/PackageCard";
 import { HeroVideo } from "@/components/site/HeroVideo";
 import { TripSearch } from "@/components/site/TripSearch";
 import { catalogQuery, citiesQuery, telLink } from "@/lib/catalog";
@@ -34,10 +35,10 @@ export const Route = createFileRoute("/")({
   },
   head: () => {
     const { meta, links } = buildPageMeta({
-      title: "Bus, Tempo Traveller & Taxi Rental in India",
-      description: "Book luxury buses, tempo travellers, Urbania and taxis with driver across India. Enter pickup and drop, send a free request, and we will call you.",
+      title: "India's Best Bus Rental Services",
+      description: "India's best bus rental services: luxury buses, tempo travellers, Urbania and taxis with driver in every major city. Compare quotes and book online.",
       path: "/",
-      keywords: "luxury bus rental, bus rental in India, tempo traveller on rent, Urbania rental, taxi booking, corporate bus rental",
+      keywords: "best bus rental services in India, bus rental services, luxury bus rental, bus rental in India, tempo traveller on rent, Urbania rental, taxi booking, corporate bus rental",
     });
     return { meta: [...meta, { "script:ld+json": faqPageSchema(faqs) }], links };
   },
@@ -59,14 +60,17 @@ function Home() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-16">
-        <section className="relative">
-          <HeroVideo />
-          <div className={`${wrap} relative pb-8 pt-14 sm:pt-28 lg:pb-12 lg:pt-36`}>
-            <h1 className="max-w-[17ch] text-balance font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
-              Buses, vans and cars with a driver, anywhere in India
+        <section className="relative bg-slate-950">
+          {/* On phones the film has its own space above the form, so the form never covers it. */}
+          <div className="relative aspect-[4/3] max-h-[42dvh] w-full overflow-hidden md:absolute md:inset-0 md:aspect-auto md:max-h-none">
+            <HeroVideo />
+          </div>
+          <div className={`${wrap} relative -mt-4 pb-6 md:mt-0 md:pb-8 md:pt-28 lg:pb-12 lg:pt-36`}>
+            <h1 className="max-w-[17ch] text-balance font-display text-[2rem] font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
+              India&apos;s Best Bus Rental Services
             </h1>
-            <p className="mt-4 max-w-[46ch] text-lg text-white/90">Tell us where you are going. Send a free request and we will call you.</p>
-            <TripSearch className="mt-8 border-0" />
+            <p className="mt-2 max-w-[48ch] text-base text-white/90 md:mt-4 md:text-lg">Buses, vans and cars with a driver, anywhere in India. Send a free request and compare quotes.</p>
+            <TripSearch className="mt-4 border-0 md:mt-8" />
           </div>
         </section>
 
@@ -106,6 +110,8 @@ function Home() {
             </div>
           </details>
         </section>
+
+        <PackagesSection />
 
         <section className="bg-secondary/60 py-14 sm:py-16">
           <div className={wrap}>

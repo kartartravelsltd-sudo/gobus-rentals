@@ -22,6 +22,7 @@ type SettingsRes = {
   about: string;
   operatingLocations: string;
   contactPhone: string;
+  whatsappNumber?: string;
   contactEmail: string;
   gstNumber: string;
   gstEnabled: boolean;
@@ -42,6 +43,7 @@ function AdminSettings() {
   const [about, setAbout] = useState("");
   const [operatingLocations, setOperatingLocations] = useState("");
   const [contactPhone, setContactPhone] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [gstNumber, setGstNumber] = useState("");
   const [gstEnabled, setGstEnabled] = useState(true);
@@ -64,6 +66,7 @@ function AdminSettings() {
       setAbout(data.about ?? "");
       setOperatingLocations(data.operatingLocations ?? "");
       setContactPhone(data.contactPhone ?? "");
+      setWhatsappNumber(data.whatsappNumber ?? "");
       setContactEmail(data.contactEmail ?? "");
       setGstNumber(data.gstNumber ?? "");
       setGstEnabled(!!data.gstEnabled);
@@ -84,6 +87,7 @@ function AdminSettings() {
           about,
           operatingLocations,
           contactPhone,
+          whatsappNumber: whatsappNumber.trim(),
           contactEmail,
           gstNumber,
           gstEnabled,
@@ -95,6 +99,7 @@ function AdminSettings() {
     onSuccess: () => {
       toast.success("Settings saved");
       qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      qc.invalidateQueries({ queryKey: ["site-contact"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -126,8 +131,13 @@ function AdminSettings() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Phone / WhatsApp</Label>
-                <Input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+                <Label htmlFor="contact-phone">Phone (invoices)</Label>
+                <Input id="contact-phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="whatsapp-number">WhatsApp number</Label>
+                <Input id="whatsapp-number" type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="98765 43210" aria-describedby="whatsapp-hint" />
+                <p id="whatsapp-hint" className="text-xs text-muted-foreground">Used by every WhatsApp button on the website as soon as you save.</p>
               </div>
               <div className="space-y-2">
                 <Label>Email</Label>

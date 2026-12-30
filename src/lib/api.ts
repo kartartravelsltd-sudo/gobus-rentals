@@ -41,6 +41,7 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
     path.startsWith("/api/vendor") ||
     path.startsWith("/api/b2b") ||
     path.startsWith("/api/admin") ||
+    path.startsWith("/api/crm") ||
     path.startsWith("/api/enterprise") ||
     path.startsWith("/api/leads") ||
     path.startsWith("/api/payments");

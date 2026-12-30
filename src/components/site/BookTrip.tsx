@@ -9,7 +9,8 @@ import { api } from "@/lib/api";
 import { WorkingOverlay } from "@/components/site/WorkingOverlay";
 import { getToken } from "@/lib/auth-storage";
 import { COMPANY } from "@/lib/company";
-import { catalogQuery, fetchTripQuote, isoDay, telLink, whatsappLink, type BookSearch, type QuotedVehicle, type TripInput } from "@/lib/catalog";
+import { WhatsAppLink } from "@/components/site/WhatsAppLink";
+import { catalogQuery, fetchTripQuote, isoDay, telLink, type BookSearch, type QuotedVehicle, type TripInput } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -111,7 +112,7 @@ export function BookTrip({ search }: Readonly<{ search: BookSearch }>) {
     if (done) top.current?.scrollIntoView({ block: "start" });
   }, [done]);
 
-  // TripSearch sends cat=bus|car as a kind shortcut — those are not catalog category slugs.
+  // Links may send cat=bus|car as a kind shortcut — those are not catalog category slugs.
   const kindShortcut = search.cat === "bus" || search.cat === "car" ? search.cat : undefined;
   const category = kindShortcut ? undefined : catalog?.categories.find((c) => c.slug === search.cat);
   const quoteOnly = category?.bookingMode === "quote";
@@ -157,7 +158,7 @@ export function BookTrip({ search }: Readonly<{ search: BookSearch }>) {
   };
   const set = (patch: Partial<Trip>) => setTrip((t) => ({ ...t, ...patch }));
 
-  const requestLabel = chosen?.name ?? category?.name ?? (kind === "car" ? "Car" : "Bus");
+  const requestLabel = chosen?.name ?? category?.name ?? { all: "Any vehicle", car: "Car", van: "Tempo or Urbania", bus: "Bus" }[kind];
 
   /** The toast is seen at once; the text by the button stays until the next try. */
   const fail = (message: string) => {
@@ -396,7 +397,7 @@ export function BookTrip({ search }: Readonly<{ search: BookSearch }>) {
 
       <p className="px-1 text-sm text-muted-foreground">
         Need help? Call <a href={telLink} className="font-semibold text-foreground underline underline-offset-4">{COMPANY.contactPhoneDisplay}</a> or{" "}
-        <a href={whatsappLink("Hi, I need help with a booking.")} target="_blank" rel="noreferrer" className="font-semibold text-foreground underline underline-offset-4">message us on WhatsApp</a>.
+        <WhatsAppLink text="Hi, I need help with a booking." className="font-semibold text-foreground underline underline-offset-4">message us on WhatsApp</WhatsAppLink>.
       </p>
     </div>
   );

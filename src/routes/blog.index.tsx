@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
@@ -11,16 +11,37 @@ import { Input } from "@/components/ui/input";
 import { CalendarDays, Clock3, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import { fetchBlogs, type BlogPost } from "@/lib/api/content";
+import { queryClient } from "@/lib/query-client";
+import { Button } from "@/components/ui/button";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { PageLoader } from "@/components/ui/page-loader";
 
-export const Route = createFileRoute("/blog")({
+type BlogSearch = { category?: string; tag?: string; page?: number };
+
+const blogsQuery = (s: BlogSearch & { q?: string }) => ({
+  queryKey: ["public-blogs", s.q ?? "", s.category ?? "", s.tag ?? "", s.page ?? 1],
+  queryFn: () => fetchBlogs({ q: s.q, category: s.category, tag: s.tag, page: s.page }),
+});
+
+/** This is an index file on purpose: as "blog.tsx" it was the parent of every article and showed this list instead of the article. */
+export const Route = createFileRoute("/blog/")({
+  validateSearch: (s: Record<string, unknown>): BlogSearch => ({
+    category: typeof s.category === "string" && s.category ? s.category : undefined,
+    tag: typeof s.tag === "string" && s.tag ? s.tag : undefined,
+    page: Math.floor(Number(s.page)) > 1 ? Math.floor(Number(s.page)) : undefined,
+  }),
+  loaderDeps: ({ search }) => search,
+  // Loaded before the page is built, so Google finds a link to every article in the HTML.
+  loader: ({ deps }) => queryClient.ensureQueryData(blogsQuery(deps)).catch(() => undefined),
   component: BlogIndex,
-  head: () => {
+  head: ({ match }) => {
+    const { category, tag, page } = match.search;
     const { meta, links } = buildPageMeta({
       title: `Bus Rental Blog India | ${COMPANY.platformBrand}`,
       description: `Guides on corporate bus rental, employee transport, Urbania, pricing, and fleet decisions — ${COMPANY.legalName}.`,
-      path: "/blog",
+      path: page ? `/blog?page=${page}` : "/blog",
+      // Filtered lists repeat the same articles.
+      noindex: !!(category || tag),
       keywords:
         "bus rental blog India, corporate bus hire guide, employee transportation tips, Urbania rental, bus contract pricing",
     });
@@ -29,9 +50,18 @@ export const Route = createFileRoute("/blog")({
 });
 
 function BlogIndex() {
+  const initial = Route.useLoaderData();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { category = "", tag = "" } = search;
+  const [text, setText] = useState("");
   const [q, setQ] = useState("");
-  const [category, setCategory] = useState("");
-  const [tag, setTag] = useState("");
+  useEffect(() => {
+    const wait = setTimeout(() => setQ(text.trim()), 300);
+    return () => clearTimeout(wait);
+  }, [text]);
+  const setCategory = (slug: string) => navigate({ search: { category: slug || undefined, tag: tag || undefined } });
+  const setTag = (slug: string) => navigate({ search: { category: category || undefined, tag: slug || undefined } });
 
   const catsQ = useQuery({
     queryKey: ["public-blog-categories"],
@@ -42,11 +72,14 @@ function BlogIndex() {
     queryFn: () => api<{ items: { name: string; slug: string }[] }>("/api/public/blog-tags"),
   });
   const blogsQ = useQuery({
-    queryKey: ["public-blogs", q, category, tag],
-    queryFn: () => fetchBlogs({ q: q || undefined, category: category || undefined, tag: tag || undefined }),
+    ...blogsQuery(q ? { q, category: search.category, tag: search.tag } : search),
+    initialData: q ? undefined : initial,
+    initialDataUpdatedAt: 0,
+    placeholderData: keepPreviousData,
   });
-
-  const recent = useMemo(() => (blogsQ.data?.items || []).slice(0, 5), [blogsQ.data]);
+  const recentQ = useQuery(blogsQuery({}));
+  const page = blogsQ.data?.page ?? 1;
+  const pages = blogsQ.data?.pages ?? 1;
 
   return (
     <div className="min-h-screen bg-background">
@@ -66,8 +99,9 @@ function BlogIndex() {
                 <Input
                   className="pl-9"
                   placeholder="Search articles…"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
+                  aria-label="Search articles"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -111,14 +145,14 @@ function BlogIndex() {
                     params={{ slug: post.slug }}
                     className="block border rounded-xl p-5 hover:border-primary transition-colors bg-card"
                   >
-                    <div className="flex gap-4">
+                    <div className="flex flex-col gap-4 sm:flex-row">
                       {post.featuredImage?.url ? (
                         <img
-                          src={cloudinaryUrl(post.featuredImage.url, { width: 240 })}
+                          src={cloudinaryUrl(post.featuredImage.url, { width: 640 })}
                           alt=""
-                          width={120}
-                          height={80}
-                          className="hidden sm:block w-28 h-20 object-cover rounded-md bg-muted"
+                          width={640}
+                          height={400}
+                          className="aspect-[16/10] w-full shrink-0 rounded-lg bg-muted object-cover sm:w-48"
                           loading="lazy"
                         />
                       ) : null}
@@ -141,13 +175,22 @@ function BlogIndex() {
                   </Link>
                 ))}
               </div>
+              {blogsQ.data && !blogsQ.data.items.length ? <p className="text-sm text-muted-foreground">No article found. Try another word or category.</p> : null}
+              {blogsQ.isError && !blogsQ.data ? <p className="text-sm text-destructive">Articles could not be loaded. Please try again.</p> : null}
+              {pages > 1 && !q ? (
+                <nav aria-label="Blog pages" className="flex items-center justify-center gap-3 pt-2 text-sm">
+                  {page > 1 ? <Button asChild variant="outline"><Link to="/blog" search={{ ...search, page: page > 2 ? page - 1 : undefined }}>Newer</Link></Button> : null}
+                  <span className="text-muted-foreground">Page {page} of {pages}</span>
+                  {page < pages ? <Button asChild variant="outline"><Link to="/blog" search={{ ...search, page: page + 1 }}>Older</Link></Button> : null}
+                </nav>
+              ) : null}
             </div>
 
             <aside className="lg:w-72 space-y-4">
               <div className="border rounded-xl p-4 bg-card">
                 <h3 className="font-semibold mb-3">Recent blogs</h3>
                 <ul className="space-y-2">
-                  {recent.map((p) => (
+                  {(recentQ.data?.items ?? []).slice(0, 5).map((p) => (
                     <li key={p.slug}>
                       <Link to="/blog/$slug" params={{ slug: p.slug }} className="text-sm hover:text-primary">
                         {p.title}

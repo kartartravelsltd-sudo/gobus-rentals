@@ -64,7 +64,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "Contact",
     body: [
-      `Questions about this policy: ${COMPANY.contactEmail} or ${COMPANY.contactPhoneDisplay} (WhatsApp same number).`,
+      `Questions about this policy: ${COMPANY.contactEmail} or ${COMPANY.contactPhoneDisplay}.`,
     ],
   },
 ];
