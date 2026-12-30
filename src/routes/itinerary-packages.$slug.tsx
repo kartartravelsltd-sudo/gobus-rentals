@@ -37,7 +37,7 @@ export const Route = createFileRoute("/itinerary-packages/$slug")({
       name: p.title,
       description,
       url: absoluteUrl(path),
-      ...(p.cover?.url ? { image: p.cover.url } : {}),
+      ...(p.cover?.url ? { image: p.cover.url.startsWith("/") ? absoluteUrl(p.cover.url) : p.cover.url } : {}),
       ...(p.itinerary.length ? { itinerary: { "@type": "ItemList", itemListElement: p.itinerary.map((d, i) => ({ "@type": "ListItem", position: i + 1, name: d.title })) } } : {}),
       offers: { "@type": "Offer", price: p.price, priceCurrency: "INR", url: absoluteUrl(path), availability: "https://schema.org/InStock" },
     };

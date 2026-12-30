@@ -1,15 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Eye, Lock, Unlock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { BOOKING_STATUS, DataTable, PanelHeader, SearchBox, StatusTabs, Two, filterClass, niceDate, shortId, usePagedList, type Column, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/bookings")({
@@ -27,6 +26,11 @@ type B = {
   company?: string | null;
   vehicle?: string;
   route: string;
+  journeyDate?: string;
+  journeyTime?: string;
+  passengers?: number | null;
+  paid?: string;
+  due?: string;
   amount: string;
   gstAmount: string;
   paymentType: string;
@@ -49,25 +53,8 @@ type Detail = {
   driver?: { name?: string; phone?: string };
 };
 
-const displayOpts = [
-  { v: "pending_payment", l: "Pending payment" },
-  { v: "confirmed", l: "Confirmed" },
-  { v: "on_trip", l: "On Trip" },
-  { v: "completed", l: "Completed" },
-  { v: "cancelled", l: "Cancelled" },
-];
-
-const statusColor: Record<string, string> = {
-  confirmed: "bg-chart-4/20 text-chart-4",
-  on_trip: "bg-primary/20 text-primary",
-  completed: "bg-chart-2/20 text-chart-2",
-  cancelled: "bg-destructive/20 text-destructive",
-  pending_payment: "bg-chart-5/20 text-chart-5",
-};
-
-function label(s: string) {
-  return displayOpts.find((o) => o.v === s)?.l ?? s;
-}
+const STATUSES = Object.entries(BOOKING_STATUS).map(([value, s]) => ({ value, label: s.label }));
+const SOURCE: Record<string, string> = { quote: "Quotation", instant: "Online booking", crm: "By your team" };
 
 const bookingsNeedOperator = (rows?: B[]) => !!rows?.some((b) => b.source !== "quote");
 
@@ -80,21 +67,11 @@ function AdminBookings() {
   const [to, setTo] = useState("");
   const [viewId, setViewId] = useState<string | null>(null);
 
-  const queryStr = useMemo(() => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (status) p.set("status", status);
-    if (paymentStatus) p.set("paymentStatus", paymentStatus);
-    if (from) p.set("from", from);
-    if (to) p.set("to", to);
-    const s = p.toString();
-    return s ? `?${s}` : "";
-  }, [q, status, paymentStatus, from, to]);
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-bookings", queryStr],
-    queryFn: () => api<{ bookings: B[] }>(`/api/admin/bookings${queryStr}`),
-  });
+  const { data, isLoading, error, isPlaceholderData, pager } = usePagedList<{ bookings: B[]; counts: Record<string, number>; pagination: PageInfo }>(
+    "admin-bookings",
+    "/api/admin/bookings",
+    { q, status, paymentStatus, from, to },
+  );
 
   const detailQ = useQuery({
     queryKey: ["admin-booking-detail", viewId],
@@ -147,134 +124,99 @@ function AdminBookings() {
   const bookings = data?.bookings ?? [];
   const detail = detailQ.data;
 
+  const filtered = !!(q || status || paymentStatus || from || to);
+  const changeStatus = (b: B, next: string) => {
+    if (next === "cancelled" && !window.confirm(`Cancel the booking of ${b.customer}, ${b.route}?`)) return;
+    patchMut.mutate({ id: b.id, status: next });
+  };
+
+  const columns: Column<B>[] = [
+    { head: "Booking", cell: (b) => <Two top={<span className="font-mono text-xs">{shortId(b.id)}</span>} sub={<>{b.date}<br />{SOURCE[b.source ?? "quote"]}</>} /> },
+    {
+      head: "Customer",
+      cell: (b) => (
+        <Two
+          top={b.customer}
+          sub={<>
+            {b.customerPhone ? <a className="text-primary hover:underline" href={`tel:${b.customerPhone}`}>{b.customerPhone}</a> : null}
+            {b.customerEmail ? <span className="block">{b.customerEmail}</span> : null}
+            {b.company ? <span className="block">{b.company}</span> : null}
+          </>}
+        />
+      ),
+    },
+    { head: "Trip", cell: (b) => <Two top={b.route} sub={<>{[niceDate(b.journeyDate), b.journeyTime].filter(Boolean).join(", ")}<br />{[b.vehicle, b.passengers ? `${b.passengers} passengers` : ""].filter(Boolean).join(", ")}</>} /> },
+    {
+      head: "Operator",
+      cell: (b) =>
+        b.source !== "quote" && !["completed", "cancelled"].includes(b.status) ? (
+          <select
+            aria-label="Operator"
+            className={`h-9 w-40 rounded-md border bg-background px-2 text-xs ${b.vendorId ? "border-border" : "border-amber-500"}`}
+            value={b.vendorId ?? ""}
+            disabled={assignMut.isPending}
+            onChange={(e) => e.target.value && assignMut.mutate({ id: b.id, vendorId: e.target.value })}
+          >
+            <option value="">Assign operator…</option>
+            {(vendorsQ.data?.vendors ?? []).filter((v) => v.status === "Active" || v.id === b.vendorId).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          </select>
+        ) : b.vendor,
+    },
+    { head: "Amount", cell: (b) => <Two top={<span className="tabular-nums">{b.amount}</span>} sub={<span className="whitespace-nowrap">Paid {b.paid}<br />{b.due === "₹0" ? "Nothing due" : `Due ${b.due}`}</span>} /> },
+    {
+      head: "Operator payout",
+      cell: (b) => (
+        <>
+          <Two top={<span className="tabular-nums">{b.vendorPayout}</span>} sub={<span className="capitalize">{b.payoutStatus}</span>} />
+          {b.status === "completed" && b.payoutStatus !== "Paid" ? (
+            <Button variant="outline" size="sm" className="mt-1 h-8 gap-1 text-xs" type="button" disabled={payoutMut.isPending} onClick={() => payoutMut.mutate({ id: b.id, action: b.payoutStatus === "On hold" ? "release" : "hold" })}>
+              {b.payoutStatus === "On hold" ? <><Unlock className="h-3 w-3" /> Release</> : <><Lock className="h-3 w-3" /> Hold</>}
+            </Button>
+          ) : null}
+        </>
+      ),
+    },
+    {
+      head: "Status",
+      cell: (b) => (
+        <div className="flex items-center gap-2 max-md:justify-end">
+          <select aria-label={`Status of booking ${shortId(b.id)}`} className="h-9 rounded-md border border-border bg-background px-2 text-xs font-medium" value={b.status} disabled={patchMut.isPending} onChange={(e) => changeStatus(b, e.target.value)}>
+            {STATUSES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <Button variant="outline" size="sm" type="button" className="gap-1" onClick={() => setViewId(b.id)}><Eye className="h-3.5 w-3.5" /> View</Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div className={panelPage.wide}>
-      <h1 className="font-display text-2xl font-bold text-foreground mb-1">All Bookings</h1>
-      <p className="text-muted-foreground text-sm mb-4">Search, filter, timeline & payout controls</p>
+      <PanelHeader title="Bookings">
+        Every booking with an accepted price. New enquiries without a price are in <Link to="/admin/leads" className="font-medium text-primary hover:underline">Trip Requests</Link>.
+      </PanelHeader>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <Input placeholder="Booking ID, phone, email, vehicle…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
-          {displayOpts.map((o) => (
-            <option key={o.v} value={o.v}>
-              {o.l}
-            </option>
-          ))}
-        </select>
-        <select className="h-10 rounded-md border border-border bg-background px-3 text-sm" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+      <StatusTabs options={[{ value: "", label: "All" }, ...STATUSES]} value={status} counts={data?.counts} onChange={setStatus} />
+
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <SearchBox value={q} onChange={setQ} placeholder="Name, phone, city or booking ID" />
+        <select aria-label="Payment" className={filterClass} value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
           <option value="">All payments</option>
-          <option value="paid">Paid</option>
-          <option value="partial">Partial</option>
+          <option value="paid">Paid in full</option>
+          <option value="partial">Partly paid</option>
           <option value="unpaid">Unpaid</option>
         </select>
-        <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <label className="text-xs text-muted-foreground">Booked from<Input type="date" className="bg-card" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="text-xs text-muted-foreground">Booked until<Input type="date" className="bg-card" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        {filtered ? <Button type="button" variant="ghost" onClick={() => { setQ(""); setStatus(""); setPaymentStatus(""); setFrom(""); setTo(""); }}>Clear filters</Button> : null}
       </div>
 
-      <ResponsiveTable minWidth="980px">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th className="text-left px-4 py-3 font-medium">ID</th>
-              <th className="text-left px-4 py-3 font-medium">Customer</th>
-              <th className="text-left px-4 py-3 font-medium">Vendor / Co.</th>
-              <th className="text-left px-4 py-3 font-medium">Route</th>
-              <th className="text-left px-4 py-3 font-medium">Total</th>
-              <th className="text-left px-4 py-3 font-medium">Pay</th>
-              <th className="text-left px-4 py-3 font-medium">Status</th>
-              <th className="text-left px-4 py-3 font-medium">Payout</th>
-              <th className="text-left px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bookings.map((b) => (
-              <tr key={b.id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                <td className="px-4 py-3 font-medium text-foreground font-mono text-xs">{b.id.slice(-8)}</td>
-                <td className="px-4 py-3">
-                  <div>{b.customer}</div>
-                  <div className="text-[10px] text-muted-foreground">{b.customerPhone || b.customerEmail}</div>
-                </td>
-                <td className="px-4 py-3">
-                  {b.source !== "quote" && !["completed", "cancelled"].includes(b.status) ? (
-                    <select
-                      aria-label="Operator"
-                      className={`h-9 w-40 rounded-md border bg-background px-2 text-xs ${b.vendor === "Not assigned" ? "border-amber-500" : "border-border"}`}
-                      value={b.vendorId ?? ""}
-                      disabled={assignMut.isPending}
-                      onChange={(e) => e.target.value && assignMut.mutate({ id: b.id, vendorId: e.target.value })}
-                    >
-                      <option value="">Assign operator…</option>
-                      {(vendorsQ.data?.vendors ?? []).filter((v) => v.status === "Active" || v.id === b.vendorId).map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div>{b.vendor}</div>
-                  )}
-                  {b.company ? <div className="text-[10px] text-muted-foreground">{b.company}</div> : null}
-                </td>
-                <td className="px-4 py-3 text-muted-foreground">
-                  {b.route}
-                  {b.vehicle ? <div className="text-[10px]">{b.vehicle}</div> : null}
-                </td>
-                <td className="px-4 py-3 font-medium">
-                  {b.amount}
-                  <div className="text-[10px] text-muted-foreground">GST {b.gstAmount}</div>
-                </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">
-                  {b.paymentType} · {b.paymentStatus}
-                </td>
-                <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColor[b.status] ?? "bg-muted"}`}>
-                    {label(b.status)}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-xs">
-                  <div className="font-medium">{b.payoutStatus}</div>
-                  <div className="text-muted-foreground">Net {b.vendorPayout}</div>
-                  {b.status === "completed" ? (
-                    <div className="flex gap-1 mt-1">
-                      <Button variant="outline" size="sm" className="h-6 text-[10px] px-1" type="button" onClick={() => payoutMut.mutate({ id: b.id, action: "hold" })}>
-                        <Lock className="w-3 h-3" />
-                      </Button>
-                      <Button variant="outline" size="sm" className="h-6 text-[10px] px-1" type="button" onClick={() => payoutMut.mutate({ id: b.id, action: "release" })}>
-                        <Unlock className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Select onValueChange={(v) => patchMut.mutate({ id: b.id, status: v })}>
-                      <SelectTrigger className="h-8 w-[130px] text-xs">
-                        <SelectValue placeholder="Status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {displayOpts.map((o) => (
-                          <SelectItem key={o.v} value={o.v}>
-                            {o.l}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button variant="outline" size="sm" type="button" onClick={() => setViewId(b.id)}>
-                      <Eye className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ResponsiveTable>
+      <DataTable rows={bookings} columns={columns} rowKey={(b) => b.id} busy={isPlaceholderData} empty={filtered ? "No bookings match these filters." : "No bookings yet. A booking appears here when a customer accepts a quotation."} />
+      {pager}
 
       <Dialog open={!!viewId} onOpenChange={(o) => !o && setViewId(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Booking detail {viewId ? `· ${viewId.slice(-8)}` : ""}</DialogTitle>
+            <DialogTitle>Booking detail {viewId ? `· ${shortId(viewId)}` : ""}</DialogTitle>
           </DialogHeader>
           {detailQ.isLoading ? (
             <PageLoader compact />
@@ -283,9 +225,9 @@ function AdminBookings() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-lg border border-border p-3">
                   <p className="mb-1 text-xs font-medium uppercase text-muted-foreground">Customer</p>
-                  <p className="font-medium">{detail.customer?.name || "—"}</p>
-                  <p className="text-muted-foreground">{detail.customer?.email}</p>
-                  <p className="text-muted-foreground">{detail.customer?.phone}</p>
+                  <p className="font-medium">{detail.customer?.name || String(detail.lead?.guestName || "Guest")}</p>
+                  <p className="text-muted-foreground">{detail.customer?.email || String(detail.lead?.guestEmail || "")}</p>
+                  <p className="text-muted-foreground">{detail.customer?.phone || String(detail.lead?.guestPhone || "")}</p>
                 </div>
                 <div className="rounded-lg border border-border p-3">
                   <p className="mb-1 text-xs font-medium uppercase text-muted-foreground">Vendor</p>
@@ -308,7 +250,8 @@ function AdminBookings() {
                     {String(detail.lead?.pickup || "")} → {String(detail.lead?.drop || "")}
                   </p>
                   <p className="text-muted-foreground">
-                    {String(detail.lead?.journeyDate || "")} {String(detail.lead?.journeyTime || "")}
+                    {niceDate(String(detail.lead?.journeyDate || ""))} {String(detail.lead?.journeyTime || "")}
+                    {detail.lead?.passengers ? `, ${detail.lead.passengers} passengers` : ""}
                   </p>
                   <p>
                     Status: {String(detail.booking.displayStatus || detail.booking.rawStatus)} · Pay{" "}
@@ -316,6 +259,12 @@ function AdminBookings() {
                   </p>
                 </div>
               </div>
+
+              <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 sm:grid-cols-4">
+                {([["Price", "subtotal"], ["GST", "gstAmount"], ["Total", "totalWithGst"], ["Paid", "amountPaid"]] as const).map(([name, key]) => (
+                  <div key={key}><dt className="text-xs text-muted-foreground">{name}</dt><dd className="font-semibold tabular-nums">₹{Math.round(Number(detail.booking[key] || 0)).toLocaleString("en-IN")}</dd></div>
+                ))}
+              </dl>
 
               <div>
                 <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">Payment logs</p>

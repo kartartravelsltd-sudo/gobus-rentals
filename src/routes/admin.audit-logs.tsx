@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/audit-logs")({
@@ -12,11 +11,7 @@ export const Route = createFileRoute("/admin/audit-logs")({
 
 function AdminAuditLogs() {
   const [q, setQ] = useState("");
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["audit-logs", q],
-    queryFn: () =>
-      api<{ items: Array<Record<string, unknown>> }>(`/api/admin/audit-logs${q ? `?q=${encodeURIComponent(q)}` : ""}`),
-  });
+  const { data, isLoading, error, pager } = usePagedList<{ items: Array<Record<string, unknown>>; pagination: PageInfo }>("audit-logs", "/api/admin/audit-logs", { q });
   if (isLoading) return <PageLoader />;
   if (error) return <div className={`${panelStatePadding} text-sm text-destructive`}>{(error as Error).message}</div>;
 
@@ -55,6 +50,7 @@ function AdminAuditLogs() {
           </tbody>
         </table>
       </div>
+      {pager}
     </div>
   );
 }

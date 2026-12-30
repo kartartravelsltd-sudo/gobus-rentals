@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { PanelHeader, SearchBox, filterClass, usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/vendors")({
@@ -44,10 +45,9 @@ function AdminVendors() {
   const [walletAmount, setWalletAmount] = useState("");
   const [walletNote, setWalletNote] = useState("");
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-vendors"],
-    queryFn: () => api<{ vendors: VendorRow[] }>("/api/admin/vendors"),
-  });
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const { data, isLoading, error, pager } = usePagedList<{ vendors: VendorRow[]; pagination: PageInfo }>("admin-vendors", "/api/admin/vendors", { q, status });
 
   const detailQ = useQuery({
     queryKey: ["admin-vendor-detail", selectedId],
@@ -136,8 +136,19 @@ function AdminVendors() {
 
   return (
     <div className={panelPage.standard}>
-      <h1 className="text-2xl font-bold mb-1">Vendors</h1>
-      <p className="text-sm text-muted-foreground mb-6">Approve, verify documents, fleet, and manage wallets</p>
+      <PanelHeader title="Vendors">Approve operators, check their documents and buses, and manage wallets.</PanelHeader>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <SearchBox value={q} onChange={setQ} placeholder="Company, owner, phone or city" />
+        <select aria-label="Vendor status" className={filterClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All vendors</option>
+          <option value="pending">Waiting for approval</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="rejected">Rejected</option>
+          <option value="blocked">Blocked</option>
+        </select>
+      </div>
+      {vendors.length ? null : <p className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">{q || status ? "No vendors match." : "No vendors yet."}</p>}
 
       <div className="space-y-2">
         {vendors.map((v) => (
@@ -170,6 +181,8 @@ function AdminVendors() {
           </div>
         ))}
       </div>
+
+      {pager}
 
       <Dialog open={!!selectedId} onOpenChange={(o) => !o && setSelectedId(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">

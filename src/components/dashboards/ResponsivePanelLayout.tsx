@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 import { LogOut, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -37,13 +37,14 @@ function NavList({
 }) {
   return (
     <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-      {links.map((link) => (
+      {links.map((link, i) => (
+        <Fragment key={link.to}>
+        {link.group && link.group !== links[i - 1]?.group ? <p className="px-3 pb-1 pt-4 text-xs font-semibold text-muted-foreground first:pt-1">{link.group}</p> : null}
         <Link
-          key={link.to}
           to={link.to}
           onClick={onNavigate}
           className={cn(
-            "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-11 touch-manipulation",
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-11 lg:min-h-9 touch-manipulation",
             pathname === link.to
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted",
@@ -52,6 +53,7 @@ function NavList({
           <link.icon className="w-4 h-4 shrink-0" />
           {link.label}
         </Link>
+        </Fragment>
       ))}
     </nav>
   );
@@ -153,7 +155,7 @@ export function ResponsivePanelLayout({
       </header>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-64 bg-card border-r border-border min-h-0 lg:min-h-screen flex-col shrink-0">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen w-64 bg-card border-r border-border flex-col shrink-0">
         <SidebarHeader panelLabel={panelLabel} panelLabelClassName={panelLabelClassName} />
         <NavList links={links} pathname={pathname} />
         <div className="p-3 border-t border-border mt-auto space-y-2">

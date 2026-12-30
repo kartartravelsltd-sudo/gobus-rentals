@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/lib/api";
 import { panelPage } from "@/lib/panel-page";
+import { usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/notifications")({
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/admin/notifications")({
 });
 
 type Log = { id: string; channel: string; subject: string; body: string; audience: string; date: string };
-type LogsRes = { logs: Log[] };
+type LogsRes = { logs: Log[]; pagination: PageInfo };
 
 function AdminNotifications() {
   const qc = useQueryClient();
@@ -27,10 +28,7 @@ function AdminNotifications() {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
 
-  const logsQ = useQuery({
-    queryKey: ["admin-notification-logs"],
-    queryFn: () => api<LogsRes>("/api/admin/notification-logs"),
-  });
+  const logsQ = usePagedList<LogsRes>("admin-notification-logs", "/api/admin/notification-logs");
 
   const sendMut = useMutation({
     mutationFn: () =>
@@ -117,6 +115,7 @@ function AdminNotifications() {
               ))
             )}
           </div>
+          {logsQ.pager}
         </TabsContent>
       </Tabs>
     </div>

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/companies")({
@@ -36,18 +37,7 @@ function AdminCompanies() {
   const [contractTitle, setContractTitle] = useState("Corporate Agreement");
   const [contractDiscount, setContractDiscount] = useState("5");
 
-  const query = useMemo(() => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (status) p.set("status", status);
-    const s = p.toString();
-    return s ? `?${s}` : "";
-  }, [q, status]);
-
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-companies", query],
-    queryFn: () => api<{ companies: Company[] }>(`/api/admin/b2b/companies${query}`),
-  });
+  const { data, isLoading, error, pager } = usePagedList<{ companies: Company[]; pagination: PageInfo }>("admin-companies", "/api/admin/b2b/companies", { q, status });
 
   const detail = useQuery({
     queryKey: ["admin-company", selected?.id],
@@ -148,6 +138,8 @@ function AdminCompanies() {
           </tbody>
         </table>
       </div>
+      {data && !data.companies.length ? <p className="p-8 text-center text-sm text-muted-foreground">No companies here.</p> : null}
+      {pager}
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

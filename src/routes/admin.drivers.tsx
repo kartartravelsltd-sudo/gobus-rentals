@@ -1,59 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { useState } from "react";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { DataTable, PanelHeader, SearchBox, Two, usePagedList, type Column, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/drivers")({
   component: AdminDrivers,
 });
 
+type Driver = { id: string; name: string; phone: string; vendor?: string; licenseNumber?: string; status: string; assignedBus?: string | null; tripCount?: number };
+
+const columns: Column<Driver>[] = [
+  { head: "Driver", cell: (d) => <Two top={d.name} sub={d.phone} /> },
+  { head: "Operator", cell: (d) => d.vendor || "Not set" },
+  { head: "Licence", cell: (d) => d.licenseNumber || "Not added" },
+  { head: "Bus", cell: (d) => d.assignedBus || "Not assigned" },
+  { head: "Trips", cell: (d) => <span className="tabular-nums">{d.tripCount ?? 0}</span> },
+  { head: "Status", cell: (d) => <span className="capitalize">{String(d.status).replace(/_/g, " ")}</span> },
+];
+
 function AdminDrivers() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-drivers"],
-    queryFn: () => api<{ items: Array<Record<string, unknown>>; pagination: { total: number } }>("/api/admin/drivers"),
-  });
+  const [q, setQ] = useState("");
+  const { data, isLoading, error, isPlaceholderData, pager } = usePagedList<{ items: Driver[]; pagination: PageInfo }>("admin-drivers", "/api/admin/drivers", { q });
   if (isLoading) return <PageLoader />;
   if (error) return <div className={`${panelStatePadding} text-sm text-destructive`}>{(error as Error).message}</div>;
-  const rows = data?.items ?? [];
   return (
     <div className={panelPage.wide}>
-      <h1 className="font-display text-2xl font-bold mb-1">Drivers</h1>
-      <p className="text-sm text-muted-foreground mb-6">All operator drivers · {data?.pagination?.total ?? rows.length} total</p>
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full min-w-[720px] text-sm">
-          <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th className="px-4 py-3 text-left">Name</th>
-              <th className="px-4 py-3 text-left">Phone</th>
-              <th className="px-4 py-3 text-left">License</th>
-              <th className="px-4 py-3 text-left">Status</th>
-              <th className="px-4 py-3 text-left">Bus</th>
-              <th className="px-4 py-3 text-left">Trips</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  No drivers yet — vendors can add drivers from their portal
-                </td>
-              </tr>
-            ) : (
-              rows.map((d) => (
-                <tr key={String(d.id)} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 font-medium">{String(d.name)}</td>
-                  <td className="px-4 py-3">{String(d.phone)}</td>
-                  <td className="px-4 py-3">{String(d.licenseNumber || "—")}</td>
-                  <td className="px-4 py-3 capitalize">{String(d.status)}</td>
-                  <td className="px-4 py-3">{String(d.assignedBus || "—")}</td>
-                  <td className="px-4 py-3">{String(d.tripCount ?? 0)}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <PanelHeader title="Drivers">Drivers added by all your operators.</PanelHeader>
+      <div className="mb-4"><SearchBox value={q} onChange={setQ} placeholder="Name, phone or licence" /></div>
+      <DataTable rows={data?.items ?? []} columns={columns} rowKey={(d) => d.id} busy={isPlaceholderData} empty={q ? "No drivers match." : "No drivers yet. Operators add them from their own panel."} />
+      {pager}
     </div>
   );
 }

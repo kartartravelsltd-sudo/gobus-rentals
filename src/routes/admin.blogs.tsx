@@ -14,6 +14,7 @@ import { panelPage, panelStatePadding } from "@/lib/panel-page";
 import { slugify } from "@/lib/slugify";
 import { ImageField, fromLocalInput, toFormData, toLocalInput } from "@/components/dashboards/AdminFields";
 import type { BlogPost } from "@/lib/api/content";
+import { SearchBox, filterClass, usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/blogs")({
@@ -44,9 +45,11 @@ function AdminBlogs() {
     authorName: "Kartar Travels Editorial",
   });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["admin-blogs"],
-    queryFn: () => api<{ items: BlogPost[] }>("/api/admin/blogs"),
+  const [q, setQ] = useState("");
+  const [show, setShow] = useState("");
+  const { data, isLoading, error, pager } = usePagedList<{ items: BlogPost[]; pagination: PageInfo }>("admin-blogs", "/api/admin/blogs", {
+    q,
+    ...(show === "missing" ? { image: "missing" } : { status: show }),
   });
   const catsQ = useQuery({
     queryKey: ["admin-blog-categories"],
@@ -159,13 +162,31 @@ function AdminBlogs() {
           <Plus className="w-4 h-4" /> New post
         </Button>
       </div>
+      <div className="mb-4 flex flex-wrap gap-3">
+        <SearchBox value={q} onChange={setQ} placeholder="Search by title" />
+        <select aria-label="Show posts" className={filterClass} value={show} onChange={(e) => setShow(e.target.value)}>
+          <option value="">All posts</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="hidden">Hidden</option>
+          <option value="missing">Without a photo</option>
+        </select>
+      </div>
       {isLoading && <PageLoader compact />}
+      {error ? <p className="text-sm text-destructive">{(error as Error).message}</p> : null}
+      {data && !data.items.length ? <p className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">No posts here.</p> : null}
       <div className="space-y-2">
         {(data?.items || []).map((row) => {
           const id = String(row._id || row.id);
           return (
-            <div key={id} className="border rounded-lg p-3 bg-card flex justify-between gap-3">
-              <div>
+            <div key={id} className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-3">
+              {row.featuredImage?.url ? (
+                <img src={row.featuredImage.url} alt="" loading="lazy" className="h-16 w-24 rounded-md object-cover" />
+              ) : (
+                <span className="flex h-16 w-24 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">No photo</span>
+              )}
+              <div className="min-w-48 flex-1">
                 <p className="font-medium">{row.title}</p>
                 <p className="text-xs text-muted-foreground">
                   /blog/{row.slug} · {row.status}
@@ -173,10 +194,10 @@ function AdminBlogs() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
+                <Button size="sm" variant="outline" aria-label={`Edit ${row.title}`} onClick={() => openEdit(row)}>
                   <Edit className="w-4 h-4" />
                 </Button>
-                <Button size="sm" variant="destructive" onClick={() => deleteMut.mutate(id)}>
+                <Button size="sm" variant="destructive" aria-label={`Delete ${row.title}`} onClick={() => window.confirm(`Delete "${row.title}"? This cannot be undone.`) && deleteMut.mutate(id)}>
                   <Trash2 className="w-4 h-4" />
                 </Button>
               </div>
@@ -184,6 +205,8 @@ function AdminBlogs() {
           );
         })}
       </div>
+
+      {pager}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

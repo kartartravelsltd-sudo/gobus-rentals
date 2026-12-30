@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-storage";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/payouts")({
@@ -36,10 +37,7 @@ function AdminPayouts() {
   const [transactionId, setTransactionId] = useState("");
   const [remarks, setRemarks] = useState("");
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-payouts", status],
-    queryFn: () => api<{ payouts: Payout[] }>(`/api/admin/payouts${status ? `?status=${status}` : ""}`),
-  });
+  const { data, isLoading, error, pager } = usePagedList<{ payouts: Payout[]; pagination: PageInfo }>("admin-payouts", "/api/admin/payouts", { status });
 
   const process = useMutation({
     mutationFn: (action: string) =>
@@ -138,6 +136,8 @@ function AdminPayouts() {
           </tbody>
         </table>
       </div>
+      {data && !data.payouts.length ? <p className="p-8 text-center text-sm text-muted-foreground">No payout requests here.</p> : null}
+      {pager}
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
         <DialogContent>

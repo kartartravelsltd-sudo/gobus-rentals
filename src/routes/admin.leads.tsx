@@ -1,11 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Mail, Phone, Search } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PanelHeader, SearchBox, usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
-import { api } from "@/lib/api";
 import { panelPage } from "@/lib/panel-page";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +33,7 @@ type Lead = {
   bookingId: string | null;
   quotes: LeadQuote[];
 };
-type Res = { total: number; page: number; pages: number; leads: Lead[] };
+type Res = { leads: Lead[]; pagination: PageInfo };
 
 const FILTERS = [
   ["", "All"],
@@ -49,30 +47,20 @@ const QUOTE_STATUS: Record<string, string> = { pending: "Waiting for customer", 
 
 function AdminLeads() {
   const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-leads", status, q, page],
-    queryFn: () => api<Res>(`/api/admin/leads?${new URLSearchParams({ status, q, page: String(page) })}`),
-    placeholderData: keepPreviousData,
-  });
+  const { data, isLoading, error, pager } = usePagedList<Res>("admin-leads", "/api/admin/leads", { status, q });
 
   return (
     <div className={panelPage.standard}>
-      <h1 className="font-display text-2xl font-bold text-foreground mb-1">Trip Requests</h1>
-      <p className="text-muted-foreground text-sm mb-5">Every request from the website and chat, with the quotations each one received.</p>
+      <PanelHeader title="Trip Requests">Every request from the website and chat, with the quotations each one received.</PanelHeader>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {FILTERS.map(([value, label]) => (
-          <Button key={value} type="button" size="sm" variant={status === value ? "default" : "outline"} onClick={() => { setStatus(value); setPage(1); }}>
+          <Button key={value} type="button" size="sm" variant={status === value ? "default" : "outline"} onClick={() => setStatus(value)}>
             {label}
           </Button>
         ))}
-        <form className="flex w-full gap-2 sm:ml-auto sm:w-auto" onSubmit={(e) => { e.preventDefault(); setQ(search); setPage(1); }}>
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, phone or city" aria-label="Search requests" className="sm:w-56" />
-          <Button type="submit" variant="outline" size="icon" aria-label="Search"><Search className="h-4 w-4" /></Button>
-        </form>
+        <SearchBox value={q} onChange={setQ} placeholder="Name, phone or city" className="sm:ml-auto sm:w-72" />
       </div>
 
       {isLoading ? <PageLoader label="Loading requests…" /> : null}
@@ -127,13 +115,7 @@ function AdminLeads() {
         ))}
       </div>
 
-      {data && data.pages > 1 ? (
-        <div className="mt-6 flex items-center justify-center gap-3 text-sm">
-          <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
-          <span className="text-muted-foreground">Page {data.page} of {data.pages}</span>
-          <Button type="button" variant="outline" size="sm" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</Button>
-        </div>
-      ) : null}
+      {data?.leads.length ? pager : null}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
 import { panelPage, panelStatePadding } from "@/lib/panel-page";
+import { usePagedList, type PageInfo } from "@/components/dashboards/list";
 import { PageLoader } from "@/components/ui/page-loader";
 
 export const Route = createFileRoute("/admin/activity")({
@@ -9,13 +8,10 @@ export const Route = createFileRoute("/admin/activity")({
 });
 
 function AdminActivity() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-activity"],
-    queryFn: () =>
-      api<{ items: Array<{ id: string; bookingId: string; type: string; message: string; createdAt?: string }> }>(
-        "/api/admin/activity",
-      ),
-  });
+  const { data, isLoading, error, pager } = usePagedList<{ items: Array<{ id: string; bookingId: string; type: string; message: string; createdAt?: string }>; pagination: PageInfo }>(
+    "admin-activity",
+    "/api/admin/activity",
+  );
   if (isLoading) return <PageLoader />;
   if (error) return <div className={`${panelStatePadding} text-sm text-destructive`}>{(error as Error).message}</div>;
 
@@ -35,6 +31,7 @@ function AdminActivity() {
           </li>
         ))}
       </ol>
+      {data?.items.length ? pager : <p className="text-sm text-muted-foreground">Nothing has happened yet.</p>}
     </div>
   );
 }

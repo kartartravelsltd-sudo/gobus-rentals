@@ -49,22 +49,7 @@ export function StageBadge({ stage }: Readonly<{ stage: Stage }>) {
   return <span className={cn("inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium", STAGE_COLOR[stage])}>{STAGE_LABEL[stage]}</span>;
 }
 
-export function Pager({ page, pages, total, onPage }: Readonly<{ page: number; pages: number; total: number; onPage: (p: number) => void }>) {
-  return (
-    <nav aria-label="Pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-      <span>{total.toLocaleString("en-IN")} in total</span>
-      {pages > 1 ? (
-        <span className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(1)}>First</Button>
-          <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</Button>
-          <span className="tabular-nums">Page {page} of {pages}</span>
-          <Button type="button" variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
-          <Button type="button" variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(pages)}>Last</Button>
-        </span>
-      ) : null}
-    </nav>
-  );
-}
+export { Pager } from "@/components/dashboards/list";
 
 export const boxClass = "rounded-xl border border-border bg-card";
 export const selectClass = "h-10 rounded-md border border-input bg-background px-3 text-sm";
